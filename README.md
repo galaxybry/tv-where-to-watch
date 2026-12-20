@@ -61,17 +61,28 @@ TMDB says its sign-up pages are not made for phones, so use a computer.
 | Search | Select the search box, type with the on-screen keyboard, press Search | Movies and TV shows matching the title |
 | Search | Select a result | Where to watch it |
 | Title | ▲ ▼ ◀ ▶ | Move through the services (the screen scrolls) |
+| Title | Select a service | Open that service's app (then search for the title there) |
+| Title | Hold Select on a service | Choose which installed app opens that service |
 | Search | **My services** | Select or unselect the services you pay for |
 | Search | **Setup** | Enter a new TMDB token (same QR code steps) |
 | Search | **About** | TMDB and JustWatch attribution |
 
 Your services appear with a blue outline and first in each row.
 
+**Opening a service:** TMDB doesn't provide links to a title inside a service's app, so the app
+opens the service's app at its home screen and reminds you of the title to search for. It finds
+the app by comparing the service name with the names of the apps installed on the TV (for example
+"Disney Plus" → "Disney+"; Amazon channels and Amazon's rent/buy store open Prime Video; Apple TV
+channels open Apple TV). If it can't tell, it lists your installed apps so you can pick one, and
+remembers your pick. Hold Select on a service to change it.
+
 ## Known limits
 
 - **US only.** The region is fixed to the US (`Tmdb.REGION`).
-- **Accuracy:** results are only as current as TMDB/JustWatch data. TMDB returns which services
-  carry a title, not direct links into those apps, so the app can't open the show in Netflix etc.
+- **Accuracy:** results are only as current as TMDB/JustWatch data.
+- **No direct title links:** TMDB's docs say its where-to-watch data does not include deep links.
+  Amazon has also been reported (2023, not confirmed by Amazon) to forbid Fire TV apps from
+  opening content inside other streaming apps. So the app opens the service's app, not the title.
 - The setup page on the TV (`http://TV-IP:8765/`) is only open while the Setup screen is showing,
   and it needs the PIN shown on the TV. After 5 wrong PINs it locks until you reopen Setup.
 - The token travels from your iPhone to the TV over your home Wi-Fi without encryption, once,

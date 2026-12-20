@@ -18,7 +18,11 @@
     <string name="on_mine">On your services: %1$s</string>
     <string name="not_on_mine">Not on any of your services.</string>
     <string name="no_services_set">Tip: choose \"My services\" on the search screen to highlight the services you pay for.</string>
-    <string name="justwatch">Streaming data: JustWatch, via TMDB. Availability changes often; this was checked just now.</string>
+    <string name="justwatch">Select a service to open its app, then search for the title there. Hold Select on a service to choose a different app for it.\n\nStreaming data: JustWatch, via TMDB. Availability changes often; this was checked just now.</string>
+    <string name="opening">Opening %1$s. Search there for \"%2$s\".</string>
+    <string name="choose_app">Which app is %1$s?</string>
+    <string name="cannot_open">%1$s could not be opened.</string>
+    <string name="no_apps">No apps found on this TV.</string>
     <string name="services_title">My services</string>
     <string name="services_hint">Select the services you pay for. They are highlighted in results.</string>
     <string name="services_selected">Selected (%1$d): %2$s</string>

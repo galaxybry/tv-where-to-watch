@@ -19,6 +19,8 @@ import kotlinx.coroutines.withContext
 /** Where one title can be watched. Always fetched fresh, since availability changes often. */
 class DetailActivity : AppCompatActivity() {
 
+    private val titleName get() = intent.getStringExtra(EXTRA_NAME).orEmpty()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_detail)
@@ -74,6 +76,8 @@ class DetailActivity : AppCompatActivity() {
                 chip.findViewById<TextView>(R.id.name).text = p.name
                 Glide.with(this).load(Tmdb.logo(p.logoPath)).into(chip.findViewById(R.id.logo))
                 if (p.id in my) chip.setBackgroundResource(R.drawable.chip_mine_bg)
+                chip.setOnClickListener { Launcher.open(this, p, titleName) }
+                chip.setOnLongClickListener { Launcher.choose(this, p, titleName); true }
                 row.addView(chip)
                 if (first == null) first = chip
             }
