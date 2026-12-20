@@ -90,8 +90,15 @@ The same app as a web page, at **https://galaxybry.github.io/tv-where-to-watch/*
    storage, so a token saved in Safari isn't seen by the icon.
 4. Choose **My services** and tick the services you pay for.
 
-Search, results and highlighting work like the TV app. Tapping a service opens TMDB's watch page
-for the title; tapping the service there goes (through JustWatch) to the title on that service.
+Search, results and highlighting work like the TV app. Tapping a service:
+
+- **Netflix, Hulu, Disney+, Prime Video** (also Amazon rentals and Amazon channels): opens the app
+  at its home screen, with a reminder of the title to search for. These app links (`nflx://`,
+  `hulu://`, `disneyplus://`, `aiv://`) come from community lists, not from Apple or the services.
+  A web page can't check whether an app is installed, so if the page is still showing 2 seconds
+  later it opens TMDB's watch page instead (Safari may first say the address is invalid).
+- **Other services:** opens TMDB's watch page for the title; tapping the service there goes
+  (through JustWatch) to the title on that service.
 The token and your services are stored only in that phone's browser storage, never in this repository.
 
 ## Known limits

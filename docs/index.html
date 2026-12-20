@@ -58,6 +58,8 @@
     animation:spin .8s linear infinite; margin:18px auto; }
   @keyframes spin { to { transform:rotate(360deg); } }
   .note { margin-top:20px; }
+  .toast { position:fixed; left:14px; right:14px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:5; padding:12px 14px;
+    background:#2a2f36; color:var(--text); border-radius:12px; box-shadow:0 4px 18px rgba(0,0,0,.5); text-align:center; }
   code { background:var(--card); padding:1px 5px; border-radius:5px; }
 </style>
 </head>
@@ -81,6 +83,39 @@ const IMG = 'https://image.tmdb.org/t/p/';
 const REGION = 'US';
 // TMDB's category keys, in the order and wording shown. "free" and "ads" are shown together.
 const CATEGORIES = [['Subscription', ['flatrate']], ['Free', ['free', 'ads']], ['Rent', ['rent']], ['Buy', ['buy']]];
+
+// App links for services with some evidence that the link opens their iPhone app (community lists,
+// not Apple or the services). They open the app's home screen; TMDB has no links to titles inside apps.
+function appLink(providerName) {
+  const n = providerName.toLowerCase().replace(/\+/g, ' plus ').replace(/[^a-z0-9]+/g, ' ').trim();
+  if (n === 'netflix' || n.startsWith('netflix ')) return 'nflx://';
+  if (n === 'hulu') return 'hulu://';
+  if (n === 'disney plus') return 'disneyplus://';
+  if (n.startsWith('amazon prime video') || n === 'amazon video' || n.endsWith('amazon channel')) return 'aiv://';
+  return null;
+}
+
+// Tries the app; if this page is still showing after 2 seconds, the app most likely isn't installed,
+// so it goes to the web page instead. (A web page can't check which apps are installed.)
+function openService(scheme, webUrl, label) {
+  let left = false;
+  const onHide = () => { if (document.visibilityState === 'hidden') left = true; };
+  document.addEventListener('visibilitychange', onHide);
+  window.addEventListener('pagehide', onHide);
+  toast(label);
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', onHide);
+    window.removeEventListener('pagehide', onHide);
+    if (!left && document.visibilityState === 'visible' && webUrl) location.href = webUrl;
+  }, 2000);
+  location.href = scheme;
+}
+
+function toast(text) {
+  const t = h('div', { class: 'toast', role: 'status' }, text);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 6000);
+}
 
 const store = {
   get token() { return localStorage.getItem('wtw.token') || ''; },
@@ -226,10 +261,14 @@ async function titleView(type, id) {
     const sections = a.categories.map(c => [
       h('h3', {}, c.label),
       h('div', { class: 'chips' }, [...c.providers].sort((x, y) => (myIds.has(y.provider_id) ? 1 : 0) - (myIds.has(x.provider_id) ? 1 : 0))
-        .map(p => h(a.link ? 'a' : 'span', {
-          class: 'chip' + (myIds.has(p.provider_id) ? ' mine' : ''),
-          href: a.link, target: a.link ? '_blank' : null, rel: a.link ? 'noopener' : null,
-        }, p.logo_path ? h('img', { src: IMG + 'w92' + p.logo_path, alt: '' }) : null, p.provider_name))),
+        .map(p => {
+          const scheme = appLink(p.provider_name);
+          return h(a.link || scheme ? 'a' : 'span', {
+            class: 'chip' + (myIds.has(p.provider_id) ? ' mine' : ''),
+            href: scheme || a.link, target: !scheme && a.link ? '_blank' : null, rel: !scheme && a.link ? 'noopener' : null,
+            onclick: scheme ? (e) => { e.preventDefault(); openService(scheme, a.link, 'Opening ' + p.provider_name + '. Search there for “' + t.name + '”.'); } : null,
+          }, p.logo_path ? h('img', { src: IMG + 'w92' + p.logo_path, alt: '' }) : null, p.provider_name);
+        })),
     ]);
 
     show(
@@ -240,7 +279,7 @@ async function titleView(type, id) {
       h('div', { class: mineClass }, mineText),
       sections,
       a.link ? h('p', { class: 'note small muted' },
-        'Tap a service to open TMDB’s watch page for this title, then tap the service there to go to the title. ') : null,
+        'Netflix, Hulu, Disney+ and Prime Video open their app (search there for the title). If the app isn’t installed, or for other services, TMDB’s watch page for this title opens instead; tap the service there to go to the title.') : null,
       h('p', { class: 'small muted' }, 'Streaming data: JustWatch, via TMDB. Checked just now.'),
     );
     window.scrollTo(0, 0);
