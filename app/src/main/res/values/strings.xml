@@ -31,5 +31,5 @@
     <string name="setup_instructions">Setup: TMDB access token\n\nScan this code with your iPhone camera (same Wi-Fi as this TV), or open:\n%1$s\nPIN: %2$s\n\nThen paste your TMDB API Read Access Token and tap Save.</string>
     <string name="no_network">This TV is not connected to a local network. Connect to Wi-Fi and reopen Setup.</string>
     <string name="token_saved">Token saved</string>
-    <string name="about_text">This product uses the TMDB API but is not endorsed or certified by TMDB.\n\nWhere-to-watch information is provided by JustWatch, through TMDB.\n\nVersion %1$s</string>
+    <string name="about_text">By Galaxybry and Claudio\n\nThis product uses the TMDB API but is not endorsed or certified by TMDB.\n\nWhere-to-watch information is provided by JustWatch, through TMDB.\n\nVersion %1$s</string>
 </resources>
