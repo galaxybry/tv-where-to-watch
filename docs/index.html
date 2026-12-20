@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Where to Watch">
+<meta name="theme-color" content="#111418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Where to Watch</title>
+<style>
+  :root { --bg:#111418; --card:#1c2128; --line:#2a2f36; --text:#eeeeee; --muted:#9aa0a6; --accent:#4c8df6; --mine:#1e3a5f; --err:#ff8a80; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 -apple-system,system-ui,sans-serif; -webkit-text-size-adjust:100%; }
+  body { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { position:sticky; top:0; z-index:2; background:var(--bg); padding:10px 14px 8px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:19px; margin:0 0 6px; }
+  nav { display:flex; gap:4px; align-items:center; overflow-x:auto; }
+  nav a { color:var(--muted); text-decoration:none; font-size:15px; padding:6px 10px; border-radius:8px; white-space:nowrap; }
+  nav a.on { color:var(--text); background:var(--card); }
+  main { padding:12px 14px 40px; max-width:720px; margin:0 auto; }
+  form.search { display:flex; gap:8px; margin-top:10px; }
+  input[type=search], input[type=password], input[type=text] {
+    flex:1; width:100%; font-size:17px; padding:11px 12px; color:var(--text); background:var(--card);
+    border:1px solid var(--line); border-radius:10px; -webkit-appearance:none; }
+  button, .btn { font-size:16px; padding:11px 16px; border:0; border-radius:10px; background:var(--accent); color:#fff;
+    text-decoration:none; display:inline-block; cursor:pointer; }
+  button.secondary { background:var(--card); color:var(--text); }
+  .muted { color:var(--muted); } .small { font-size:14px; } .err { color:var(--err); }
+  .results { list-style:none; margin:0; padding:0; }
+  .results a { display:flex; gap:12px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); color:inherit; text-decoration:none; }
+  .results img, .results .noimg { width:54px; height:81px; border-radius:6px; object-fit:cover; background:var(--card); flex:none; }
+  .results .name { font-weight:600; }
+  .title-head { display:flex; gap:14px; }
+  .title-head img { width:110px; height:165px; border-radius:8px; object-fit:cover; background:var(--card); flex:none; }
+  .title-head h2 { margin:0 0 4px; font-size:22px; }
+  .overview { display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; }
+  .mine-line { margin:14px 0 4px; font-weight:700; color:var(--accent); font-size:17px; }
+  .mine-line.none { color:var(--muted); font-weight:400; }
+  h3 { margin:18px 0 6px; font-size:17px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { display:flex; align-items:center; gap:8px; padding:6px 12px 6px 6px; border-radius:10px; background:var(--card);
+    border:2px solid transparent; color:inherit; text-decoration:none; font-size:15px; }
+  .chip img { width:32px; height:32px; border-radius:7px; }
+  .chip.mine { background:var(--mine); border-color:var(--accent); }
+  .svc-list { display:grid; grid-template-columns:1fr; gap:6px; margin-top:10px; }
+  @media (min-width:560px) { .svc-list { grid-template-columns:1fr 1fr; } }
+  .svc { display:flex; align-items:center; gap:10px; padding:6px 10px; border-radius:10px; background:var(--card); border:2px solid transparent; }
+  .svc.mine { background:var(--mine); border-color:var(--accent); }
+  .svc img { width:32px; height:32px; border-radius:7px; }
+  .svc input { width:22px; height:22px; margin-left:auto; accent-color:var(--accent); }
+  .about { text-align:center; } .about img { height:28px; margin:18px 0 8px; }
+  .spinner { width:28px; height:28px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%;
+    animation:spin .8s linear infinite; margin:18px auto; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .note { margin-top:20px; }
+  code { background:var(--card); padding:1px 5px; border-radius:5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Where to Watch</h1>
+  <nav>
+    <a href="#/" data-nav="search">Search</a>
+    <a href="#/services" data-nav="services">My services</a>
+    <a href="#/setup" data-nav="setup">Setup</a>
+    <a href="#/about" data-nav="about">About</a>
+  </nav>
+</header>
+<main id="app"></main>
+
+<script>
+'use strict';
+// Where to Watch, iPhone Home Screen version. Everything is stored only in this browser (localStorage).
+const API = 'https://api.themoviedb.org/3';
+const IMG = 'https://image.tmdb.org/t/p/';
+const REGION = 'US';
+// TMDB's category keys, in the order and wording shown. "free" and "ads" are shown together.
+const CATEGORIES = [['Subscription', ['flatrate']], ['Free', ['free', 'ads']], ['Rent', ['rent']], ['Buy', ['buy']]];
+
+const store = {
+  get token() { return localStorage.getItem('wtw.token') || ''; },
+  set token(v) { localStorage.setItem('wtw.token', v); },
+  get services() { try { return JSON.parse(localStorage.getItem('wtw.services') || '{}'); } catch (e) { return {}; } },
+  set services(v) { localStorage.setItem('wtw.services', JSON.stringify(v)); },
+};
+
+const app = document.getElementById('app');
+let lastQuery = '';
+let lastResults = null;
+
+// Builds an element. Text is always set as text, never as HTML.
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat(Infinity)) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+function show(...nodes) { app.replaceChildren(...nodes.flat(Infinity).filter(n => n != null && n !== false)); }
+function spinner() { return h('div', { class: 'spinner', role: 'status', 'aria-label': 'Loading' }); }
+
+class TokenError extends Error {}
+
+async function tmdb(path, token) {
+  let r;
+  try {
+    r = await fetch(API + path, { headers: { Authorization: 'Bearer ' + (token || store.token), Accept: 'application/json' } });
+  } catch (e) {
+    throw new Error('Could not reach TMDB. Check your internet connection.');
+  }
+  const body = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new TokenError('TMDB did not accept the access token (' + (body.status_message || 'no details') + ').');
+  if (!r.ok) throw new Error('TMDB error ' + r.status + ': ' + (body.status_message || 'no details'));
+  return body;
+}
+
+function errorView(e) {
+  const out = [h('p', { class: 'err' }, e.message)];
+  if (e instanceof TokenError) out.push(h('p', {}, h('a', { class: 'btn', href: '#/setup' }, 'Open Setup')));
+  return out;
+}
+
+function describe(t) {
+  const kind = t.type === 'movie' ? 'Movie' : 'TV show';
+  return t.year ? kind + ' · ' + t.year : kind;
+}
+
+// Movies and TV shows only; people are dropped.
+function parseSearch(json) {
+  return (json.results || []).flatMap(o => {
+    if (o.media_type === 'movie') return [{ id: o.id, type: 'movie', name: o.title || '', year: (o.release_date || '').slice(0, 4), poster: o.poster_path, overview: o.overview || '' }];
+    if (o.media_type === 'tv') return [{ id: o.id, type: 'tv', name: o.name || '', year: (o.first_air_date || '').slice(0, 4), poster: o.poster_path, overview: o.overview || '' }];
+    return [];
+  });
+}
+
+function parseAvailability(json) {
+  const r = (json.results || {})[REGION];
+  if (!r) return { link: null, categories: [] };
+  const categories = [];
+  for (const [label, keys] of CATEGORIES) {
+    const seen = new Set();
+    const list = keys.flatMap(k => r[k] || [])
+      .filter(p => !seen.has(p.provider_id) && seen.add(p.provider_id))
+      .sort((a, b) => (a.display_priority ?? 999) - (b.display_priority ?? 999));
+    if (list.length) categories.push({ label, providers: list });
+  }
+  return { link: r.link || null, categories };
+}
+
+// ---------- Views ----------
+
+function searchView() {
+  if (!store.token) return setupView(true);
+  const input = h('input', { type: 'search', name: 'q', placeholder: 'Search movies and TV shows', value: lastQuery,
+    autocomplete: 'off', autocorrect: 'off', enterkeyhint: 'search', 'aria-label': 'Title' });
+  const out = h('div', {});
+  const form = h('form', { class: 'search', onsubmit: (e) => { e.preventDefault(); run(input.value.trim()); } },
+    input, h('button', { type: 'submit' }, 'Search'));
+
+  async function run(q) {
+    if (!q) return;
+    input.blur();
+    lastQuery = q;
+    out.replaceChildren(spinner());
+    try {
+      const json = await tmdb('/search/multi?include_adult=false&language=en-US&page=1&query=' + encodeURIComponent(q));
+      lastResults = parseSearch(json);
+      renderResults();
+    } catch (e) { out.replaceChildren(...errorView(e)); }
+  }
+  function renderResults() {
+    if (!lastResults) {
+      out.replaceChildren(h('p', { class: 'muted' }, 'Type a title and tap Search.'));
+      return;
+    }
+    if (!lastResults.length) { out.replaceChildren(h('p', { class: 'muted' }, 'No movies or TV shows found for “' + lastQuery + '”.')); return; }
+    out.replaceChildren(
+      h('p', { class: 'muted small' }, lastResults.length + ' results for “' + lastQuery + '”'),
+      h('ul', { class: 'results' }, lastResults.map(t => h('li', {},
+        h('a', { href: '#/title/' + t.type + '/' + t.id },
+          t.poster ? h('img', { src: IMG + 'w154' + t.poster, alt: '', loading: 'lazy' }) : h('div', { class: 'noimg' }),
+          h('div', {}, h('div', { class: 'name' }, t.name), h('div', { class: 'muted small' }, describe(t))))))));
+  }
+  renderResults();
+  show(form, out);
+  if (!lastResults) input.focus();
+}
+
+async function titleView(type, id) {
+  if (!store.token) return setupView(true);
+  if (!/^(movie|tv)$/.test(type) || !/^\d+$/.test(id)) return show(h('p', { class: 'err' }, 'Unknown title.'));
+  show(spinner());
+  try {
+    // Details and availability are fetched fresh each time, since titles move between services often.
+    const [d, w] = await Promise.all([
+      tmdb('/' + type + '/' + id + '?language=en-US'),
+      tmdb('/' + type + '/' + id + '/watch/providers'),
+    ]);
+    const t = { type, name: d.title || d.name || '', year: (d.release_date || d.first_air_date || '').slice(0, 4) };
+    const a = parseAvailability(w);
+    const my = store.services;
+    const myIds = new Set(Object.keys(my).map(Number));
+
+    // The user's services that carry this title, each with its categories.
+    const found = new Map();
+    for (const c of a.categories) for (const p of c.providers) if (myIds.has(p.provider_id)) {
+      if (!found.has(p.provider_id)) found.set(p.provider_id, { name: p.provider_name, cats: [] });
+      found.get(p.provider_id).cats.push(c.label);
+    }
+    let mineText, mineClass = 'mine-line';
+    if (!a.categories.length) { mineText = 'TMDB has no streaming, rental or purchase options for this title in the US right now.'; mineClass += ' none'; }
+    else if (!myIds.size) { mineText = 'Tip: choose “My services” to highlight the services you pay for.'; mineClass += ' none'; }
+    else if (!found.size) { mineText = 'Not on any of your services.'; mineClass += ' none'; }
+    else mineText = 'On your services: ' + [...found.values()].map(f => f.name + ' (' + f.cats.join(', ') + ')').join(', ');
+
+    const sections = a.categories.map(c => [
+      h('h3', {}, c.label),
+      h('div', { class: 'chips' }, [...c.providers].sort((x, y) => (myIds.has(y.provider_id) ? 1 : 0) - (myIds.has(x.provider_id) ? 1 : 0))
+        .map(p => h(a.link ? 'a' : 'span', {
+          class: 'chip' + (myIds.has(p.provider_id) ? ' mine' : ''),
+          href: a.link, target: a.link ? '_blank' : null, rel: a.link ? 'noopener' : null,
+        }, p.logo_path ? h('img', { src: IMG + 'w92' + p.logo_path, alt: '' }) : null, p.provider_name))),
+    ]);
+
+    show(
+      h('div', { class: 'title-head' },
+        d.poster_path ? h('img', { src: IMG + 'w342' + d.poster_path, alt: '' }) : null,
+        h('div', {}, h('h2', {}, t.name), h('div', { class: 'muted' }, describe(t)),
+          h('p', { class: 'overview small' }, d.overview || ''))),
+      h('div', { class: mineClass }, mineText),
+      sections,
+      a.link ? h('p', { class: 'note small muted' },
+        'Tap a service to open TMDB’s watch page for this title, then tap the service there to go to the title. ') : null,
+      h('p', { class: 'small muted' }, 'Streaming data: JustWatch, via TMDB. Checked just now.'),
+    );
+    window.scrollTo(0, 0);
+  } catch (e) { show(...errorView(e)); }
+}
+
+async function servicesView() {
+  if (!store.token) return setupView(true);
+  const filter = h('input', { type: 'search', placeholder: 'Filter services by name', autocomplete: 'off', autocorrect: 'off', 'aria-label': 'Filter' });
+  const selected = h('p', { class: 'small', style: 'color:var(--accent)' });
+  const list = h('div', { class: 'svc-list' });
+  show(h('p', { class: 'muted' }, 'Select the services you pay for. They are highlighted in results. Saved on this phone only.'),
+    filter, selected, list);
+  list.replaceChildren(spinner());
+
+  function updateSelected() {
+    const names = Object.values(store.services).sort((x, y) => x.localeCompare(y));
+    selected.textContent = 'Selected (' + names.length + '): ' + (names.join(', ') || 'none');
+  }
+  updateSelected();
+
+  let all;
+  try {
+    const q = '?language=en-US&watch_region=' + REGION;
+    const [m, t] = await Promise.all([tmdb('/watch/providers/movie' + q), tmdb('/watch/providers/tv' + q)]);
+    const byId = new Map();
+    for (const p of [...(m.results || []), ...(t.results || [])]) {
+      const prio = (p.display_priorities || {})[REGION] ?? 999;
+      const old = byId.get(p.provider_id);
+      if (!old || prio < old.prio) byId.set(p.provider_id, { id: p.provider_id, name: p.provider_name, logo: p.logo_path, prio });
+    }
+    all = [...byId.values()].sort((a, b) => a.prio - b.prio || a.name.localeCompare(b.name));
+  } catch (e) { list.replaceChildren(...errorView(e)); return; }
+
+  function render() {
+    const q = filter.value.trim().toLowerCase();
+    const my = store.services;
+    list.replaceChildren(...all.filter(p => !q || p.name.toLowerCase().includes(q)).map(p => {
+      const box = h('input', { type: 'checkbox', checked: String(p.id) in my, 'aria-label': p.name });
+      const row = h('label', { class: 'svc' + (String(p.id) in my ? ' mine' : '') },
+        p.logo ? h('img', { src: IMG + 'w92' + p.logo, alt: '', loading: 'lazy' }) : null, h('span', {}, p.name), box);
+      box.addEventListener('change', () => {
+        const s = store.services;
+        if (box.checked) s[p.id] = p.name; else delete s[p.id];
+        store.services = s;
+        row.classList.toggle('mine', box.checked);
+        updateSelected();
+      });
+      return row;
+    }));
+  }
+  filter.addEventListener('input', render);
+  render();
+}
+
+function setupView(first) {
+  const input = h('input', { type: 'password', placeholder: 'API Read Access Token', autocomplete: 'off', autocorrect: 'off',
+    autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'TMDB API Read Access Token' });
+  const msg = h('p', {});
+  const form = h('form', { onsubmit: async (e) => {
+    e.preventDefault();
+    const t = input.value.trim();
+    if (!t) { msg.className = 'err'; msg.textContent = 'Please paste the token.'; return; }
+    msg.className = 'muted'; msg.textContent = 'Checking with TMDB…';
+    try {
+      await tmdb('/configuration', t);
+      store.token = t;
+      input.value = '';
+      location.hash = '#/';
+      route();
+    } catch (err) {
+      msg.className = 'err';
+      msg.textContent = err instanceof TokenError
+        ? 'TMDB rejected that token. Make sure you pasted the long API Read Access Token (usually starts with eyJ), not the short API Key.'
+        : err.message;
+    }
+  } }, input, h('p', {}, h('button', { type: 'submit' }, 'Save')), msg);
+
+  show(
+    first ? h('p', {}, 'First-time setup: this page needs a free TMDB access token.') : null,
+    store.token ? h('p', { class: 'muted' }, '✓ A token is saved on this phone. Paste a new one to replace it.') : null,
+    h('p', {}, 'Paste your TMDB ', h('b', {}, 'API Read Access Token'),
+      ' (the long one, usually starting with ', h('code', {}, 'eyJ'), ') from ',
+      h('a', { href: 'https://www.themoviedb.org/settings/api', target: '_blank', rel: 'noopener', style: 'color:var(--accent)' }, 'themoviedb.org/settings/api'),
+      '. Not the short API Key.'),
+    form,
+    h('p', { class: 'small muted' }, 'The token is stored only in this browser on this phone. If you use the Home Screen icon, set it up from the icon: the Home Screen app and Safari keep separate storage.'),
+    store.token ? h('p', {}, h('button', { class: 'secondary', type: 'button', onclick: () => {
+      if (confirm('Remove the saved token from this phone?')) { localStorage.removeItem('wtw.token'); route(); }
+    } }, 'Remove saved token')) : null,
+  );
+  if (!store.token) input.focus();
+}
+
+function aboutView() {
+  show(h('div', { class: 'about' },
+    h('h2', {}, 'Where to Watch'),
+    h('p', {}, 'By Galaxybry and Claudio'),
+    h('img', { src: 'tmdb-logo.svg', alt: 'TMDB' }),
+    h('p', {}, 'This product uses the TMDB API but is not endorsed or certified by TMDB.'),
+    h('p', {}, 'Where-to-watch information is provided by JustWatch, through TMDB.'),
+    h('p', { class: 'small muted' }, 'US availability. Results change often and are checked each time you open a title.')));
+}
+
+function route() {
+  const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
+  const name = parts[0] || 'search';
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
+  if (name === 'title') return titleView(parts[1], parts[2]);
+  if (name === 'services') return servicesView();
+  if (name === 'setup') return setupView(false);
+  if (name === 'about') return aboutView();
+  return searchView();
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

@@ -10,6 +10,8 @@ Type a title with the remote, pick a result, and the app shows where it streams 
 The services you pay for are highlighted and listed at the top ("On your services: …").
 Availability is checked fresh every time you open a title, because titles move between services often.
 
+There is also an **iPhone version**: a web page you add to your Home Screen (see "iPhone" below).
+
 Data comes from [TMDB](https://www.themoviedb.org); TMDB's where-to-watch data is provided by JustWatch.
 
 Works on: Fire TV Stick 4K (1st gen), Fire OS 6 / Android 7.1, and newer Fire OS devices.
@@ -76,9 +78,25 @@ the app by comparing the service name with the names of the apps installed on th
 channels open Apple TV). If it can't tell, it lists your installed apps so you can pick one, and
 remembers your pick. Hold Select on a service to change it.
 
+## iPhone
+
+The same app as a web page, at **https://galaxybry.github.io/tv-where-to-watch/**
+(hosted by GitHub Pages from the `docs/` folder of this repository).
+
+1. Open the address in **Safari** on the iPhone.
+2. Tap **Share**, then **Add to Home Screen**, then **Add**.
+3. Open **Where to Watch** from the Home Screen icon and paste your TMDB **API Read Access Token**
+   in Setup. Do this from the icon, not in Safari: the Home Screen app and Safari keep separate
+   storage, so a token saved in Safari isn't seen by the icon.
+4. Choose **My services** and tick the services you pay for.
+
+Search, results and highlighting work like the TV app. Tapping a service opens TMDB's watch page
+for the title; tapping the service there goes (through JustWatch) to the title on that service.
+The token and your services are stored only in that phone's browser storage, never in this repository.
+
 ## Known limits
 
-- **US only.** The region is fixed to the US (`Tmdb.REGION`).
+- **US only.** The region is fixed to the US (`Tmdb.REGION` in the TV app, `REGION` in `docs/index.html`).
 - **Accuracy:** results are only as current as TMDB/JustWatch data.
 - **No direct title links:** TMDB's docs say its where-to-watch data does not include deep links.
   Amazon has also been reported (2023, not confirmed by Amazon) to forbid Fire TV apps from

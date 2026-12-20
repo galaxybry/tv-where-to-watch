@@ -3,6 +3,10 @@ name: Build APK
 on:
   push:
     branches: [main]
+    # The iPhone page (docs/) is served by GitHub Pages and doesn't need a new APK.
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
   workflow_dispatch:
 
 permissions:
