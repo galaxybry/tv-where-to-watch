@@ -84,31 +84,20 @@ const REGION = 'US';
 // TMDB's category keys, in the order and wording shown. "free" and "ads" are shown together.
 const CATEGORIES = [['Subscription', ['flatrate']], ['Free', ['free', 'ads']], ['Rent', ['rent']], ['Buy', ['buy']]];
 
-// App links for services with some evidence that the link opens their iPhone app (community lists,
-// not Apple or the services). They open the app's home screen; TMDB has no links to titles inside apps.
+// Web links that each service has registered with Apple to open its iPhone app (universal links,
+// checked in Apple's app-site-association records). Tapping one opens the app if it's installed,
+// otherwise the service's website. They open the app's home screen: TMDB has no links to titles in apps.
 function appLink(providerName) {
   const n = providerName.toLowerCase().replace(/\+/g, ' plus ').replace(/[^a-z0-9]+/g, ' ').trim();
-  if (n === 'netflix' || n.startsWith('netflix ')) return 'nflx://';
-  if (n === 'hulu') return 'hulu://';
-  if (n === 'disney plus') return 'disneyplus://';
-  if (n.startsWith('amazon prime video') || n === 'amazon video' || n.endsWith('amazon channel')) return 'aiv://';
+  if (n === 'netflix' || n.startsWith('netflix ')) return 'https://www.netflix.com/browse/';
+  if (n === 'hulu') return 'https://www.hulu.com/open/';
+  if (n === 'disney plus') return 'https://www.disneyplus.com/';
+  if (n.startsWith('amazon prime video') || n === 'amazon video' || n.endsWith('amazon channel')) return 'https://www.primevideo.com/';
+  if (n === 'hbo max' || n === 'max' || n.startsWith('hbo max ') && !n.endsWith('channel')) return 'https://play.hbomax.com/home';
+  if (n.startsWith('paramount plus') && !n.endsWith('channel')) return 'https://www.paramountplus.com/';
+  if (n === 'tubi tv' || n === 'tubi') return 'https://tubitv.com/';
+  if (n === 'amc plus' || n === 'amc') return 'https://www.amcplus.com/foryou/';
   return null;
-}
-
-// Tries the app; if this page is still showing after 2 seconds, the app most likely isn't installed,
-// so it goes to the web page instead. (A web page can't check which apps are installed.)
-function openService(scheme, webUrl, label) {
-  let left = false;
-  const onHide = () => { if (document.visibilityState === 'hidden') left = true; };
-  document.addEventListener('visibilitychange', onHide);
-  window.addEventListener('pagehide', onHide);
-  toast(label);
-  setTimeout(() => {
-    document.removeEventListener('visibilitychange', onHide);
-    window.removeEventListener('pagehide', onHide);
-    if (!left && document.visibilityState === 'visible' && webUrl) location.href = webUrl;
-  }, 2000);
-  location.href = scheme;
 }
 
 function toast(text) {
@@ -262,11 +251,12 @@ async function titleView(type, id) {
       h('h3', {}, c.label),
       h('div', { class: 'chips' }, [...c.providers].sort((x, y) => (myIds.has(y.provider_id) ? 1 : 0) - (myIds.has(x.provider_id) ? 1 : 0))
         .map(p => {
-          const scheme = appLink(p.provider_name);
-          return h(a.link || scheme ? 'a' : 'span', {
+          const appUrl = appLink(p.provider_name);
+          const href = appUrl || a.link;
+          return h(href ? 'a' : 'span', {
             class: 'chip' + (myIds.has(p.provider_id) ? ' mine' : ''),
-            href: scheme || a.link, target: !scheme && a.link ? '_blank' : null, rel: !scheme && a.link ? 'noopener' : null,
-            onclick: scheme ? (e) => { e.preventDefault(); openService(scheme, a.link, 'Opening ' + p.provider_name + '. Search there for “' + t.name + '”.'); } : null,
+            href, target: href ? '_blank' : null, rel: href ? 'noopener' : null,
+            onclick: appUrl ? () => toast('Opening ' + p.provider_name + '. Search there for “' + t.name + '”.') : null,
           }, p.logo_path ? h('img', { src: IMG + 'w92' + p.logo_path, alt: '' }) : null, p.provider_name);
         })),
     ]);
@@ -279,7 +269,7 @@ async function titleView(type, id) {
       h('div', { class: mineClass }, mineText),
       sections,
       a.link ? h('p', { class: 'note small muted' },
-        'Netflix, Hulu, Disney+ and Prime Video open their app (search there for the title). If the app isn’t installed, or for other services, TMDB’s watch page for this title opens instead; tap the service there to go to the title.') : null,
+        'Netflix, Hulu, Disney+, Prime Video, HBO Max, Paramount+, Tubi and AMC+ open their app (then search there for the title), or their website if the app isn’t installed. Other services open TMDB’s watch page for this title; tap the service there to go to the title.') : null,
       h('p', { class: 'small muted' }, 'Streaming data: JustWatch, via TMDB. Checked just now.'),
     );
     window.scrollTo(0, 0);
